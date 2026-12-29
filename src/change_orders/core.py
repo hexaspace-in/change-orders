@@ -79,6 +79,34 @@ def build_change_order(boq: List[dict], changes: List[dict], *, number: str, tit
             "status": "draft"}
 
 
+def _inr(value: float) -> str:
+    """Group the last three digits together, then pairs to the left."""
+    whole, paise = f"{abs(value):.2f}".split(".")
+    groups = [whole[-3:]]
+    rest = whole[:-3]
+    while rest:
+        groups.append(rest[-2:])
+        rest = rest[:-2]
+    sign = "+" if value > 0 else "-" if value < 0 else ""
+    return f"{sign}₹{','.join(reversed(groups))}.{paise}"
+
+
+def summary(co: dict) -> str:
+    """Return a client-facing plain-text summary using the recorded differences."""
+    lines = [f"{co['no']}: {co['title']}"]
+    labels = {"add": "Added", "remove": "Removed", "qty": "Changed"}
+    for row in co["lines"]:
+        room = f" ({row['room']})" if row.get("room") else ""
+        qty = str(row["qty"]).removesuffix(".0")
+        if row["action"] == "qty":
+            old = str(row["old_qty"]).removesuffix(".0")
+            qty = f"{old} to {qty}"
+        lines.append(f"- {labels[row['action']]}: {row['name']}{room}, qty {qty}: {_inr(row['delta'])}")
+    lines.append(f"Total difference: {_inr(co['delta'])}")
+    lines.append(f"Extra days: {co['days']}")
+    return "\n".join(lines)
+
+
 def apply_change_order(boq: List[dict], co: dict, ordered: Iterable[str] = ()) -> List[dict]:
     """Return the new BOQ after an approved CO. Re-checks that nothing was ordered meanwhile."""
     done = set(ordered)

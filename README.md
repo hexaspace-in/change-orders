@@ -25,6 +25,18 @@ new_boq = apply_change_order(boq, co, ordered=ids_already_ordered)
 milestone_for(co)                 # {'label': 'Change order CO-01', 'amount': ..., 'kind': 'extra'}
 ```
 
+## Share a summary
+
+```python
+from change_orders import summary
+
+print(summary(co))
+```
+
+This returns plain text for a message or email. Each line shows the change in
+quantity and the signed price difference in rupees (for example, `+₹1,25,000.00`).
+The total and extra days follow. Internal IDs and cost rates are not included.
+
 ## Licence
 
 MIT. Maintained by [Hexaspace](https://hexaspace.in).
